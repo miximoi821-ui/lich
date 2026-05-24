@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lịch Việt Nam</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1814;
+    --ink-mid: #6b6760;
+    --ink-light: #b8b5b0;
+    --paper: #faf8f4;
+    --paper-warm: #f0ece4;
+    --paper-deep: #e8e2d8;
+    --accent: #c0392b;
+    --accent-soft: #f5e6e4;
+    --gold: #b8860b;
+    --gold-light: #f5f0e0;
+    --sunday: #c0392b;
+    --saturday: #2c6fad;
+    --today-bg: #1a1814;
+    --today-fg: #faf8f4;
+    --event: #8e6f3e;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(192,57,43,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 10% 90%, rgba(184,134,11,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    width: 100%;
+    max-width: 860px;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* TOP HEADER */
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--paper-deep);
+  }
+
+  .site-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .site-title span {
+    color: var(--accent);
+  }
+
+  .today-pill {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-mid);
+    background: var(--paper-warm);
+    border: 1px solid var(--paper-deep);
+    border-radius: 20px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .today-pill:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  /* MONTH NAV */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .nav-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--paper-deep);
+    background: var(--paper-warm);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    color: var(--ink-mid);
+    transition: all .2s;
+    flex-shrink: 0;
+  }
+  .nav-btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .month-display {
+    text-align: center;
+    min-width: 260px;
+  }
+
+  .month-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .month-year {
+    font-size: 0.8rem;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-top: 4px;
+  }
+
+  .lunar-month {
+    font-size: 0.72rem;
+    color: var(--accent);
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  /* WEEKDAY HEADERS */
+  .cal-grid {
+    width: 100%;
+  }
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 6px;
+  }
+
+  .weekday {
+    text-align: center;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 8px 0;
+    color: var(--ink-light);
+  }
+  .weekday:first-child { color: var(--sunday); }
+  .weekday:last-child { color: var(--saturday); }
+
+  /* DAYS GRID */
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .day-cell {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    cursor: pointer;
+    position: relative;
+    transition: background .15s, transform .1s;
+    padding: 4px;
+    min-height: 72px;
+  }
+
+  .day-cell:hover:not(.empty) {
+    background: var(--paper-warm);
+  }
+  .day-cell:active:not(.empty) { transform: scale(0.95); }
+
+  .day-cell.empty { cursor: default; }
+
+  .day-solar {
+    font-size: 1.1rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .day-cell.sunday .day-solar { color: var(--sunday); }
+  .day-cell.saturday .day-solar { color: var(--saturday); }
+
+  .day-cell.other-month .day-solar { color: var(--ink-light); }
+  .day-cell.other-month .day-lunar { color: var(--ink-light) !important; }
+
+  .day-lunar {
+    font-size: 0.58rem;
+    color: var(--ink-light);
+    margin-top: 3px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .day-cell.is-today {
+    background: var(--today-bg) !important;
+  }
+  .day-cell.is-today .day-solar { color: var(--today-fg); font-weight: 500; }
+  .day-cell.is-today .day-lunar { color: rgba(255,255,255,0.45); }
+
+  .day-cell.is-today.sunday .day-solar,
+  .day-cell.is-today.saturday .day-solar { color: var(--today-fg); }
+
+  /* Lunar 1st special */
+  .day-cell.lunar-first .day-lunar {
+    color: var(--gold) !important;
+    font-weight: 500;
+  }
+
+  /* Holiday dot */
+  .holiday-dot {
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-top: 2px;
+  }
+  .day-cell.is-today .holiday-dot { background: rgba(255,255,255,0.6); }
+
+  /* SELECTED DAY PANEL */
+  .detail-panel {
+    margin-top: 1.75rem;
+    background: var(--paper-warm);
+    border: 1px solid var(--paper-deep);
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    display: none;
+    animation: fadeUp 0.3s ease both;
+  }
+  .detail-panel.visible { display: block; }
+
+  .detail-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+
+  .detail-solar {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .detail-meta {
+    flex: 1;
+  }
+
+  .detail-dow {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-mid);
+    font-weight: 500;
+  }
+
+  .detail-month-year {
+    font-size: 1rem;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  .detail-lunar-box {
+    background: var(--gold-light);
+    border: 1px solid rgba(184,134,11,0.2);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 1rem;
+  }
+
+  .detail-lunar-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    font-weight: 500;
+  }
+
+  .detail-lunar-date {
+    font-size: 0.95rem;
+    color: var(--ink);
+    margin-top: 3px;
+    font-weight: 500;
+  }
+
+  .detail-holiday {
+    background: var(--accent-soft);
+    border: 1px solid rgba(192,57,43,0.15);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 1rem;
+  }
+
+  /* MINI YEAR STRIP */
+  .year-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 1rem 0 0.5rem;
+    scrollbar-width: none;
+    margin-bottom: 0.5rem;
+  }
+  .year-strip::-webkit-scrollbar { display: none; }
+
+  .month-chip {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--paper-deep);
+    background: transparent;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .month-chip:hover { background: var(--paper-warm); }
+  .month-chip.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  /* FOOTER */
+  .legend {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--ink-light);
+    letter-spacing: 0.04em;
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .day-cell { min-height: 52px; }
+    .day-solar { font-size: 0.9rem; }
+    .day-lunar { font-size: 0.5rem; }
+    .month-name { font-size: 1.8rem; }
+    .detail-panel { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header class="site-header">
+    <div class="site-title">Lịch <span>Việt Nam</span></div>
+    <button class="today-pill" onclick="goToday()">Hôm nay</button>
+  </header>
+
+  <!-- YEAR STRIP -->
+  <div class="year-strip" id="yearStrip"></div>
+
+  <!-- MONTH NAV -->
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)">&#8592;</button>
+    <div class="month-display">
+      <div class="month-name" id="monthName"></div>
+      <div class="month-year" id="monthYear"></div>
+      <div class="lunar-month" id="lunarMonthLabel"></div>
+    </div>
+    <button class="nav-btn" onclick="changeMonth(1)">&#8594;</button>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="cal-grid">
+    <div class="weekdays">
+      <div class="weekday">CN</div>
+      <div class="weekday">T2</div>
+      <div class="weekday">T3</div>
+      <div class="weekday">T4</div>
+      <div class="weekday">T5</div>
+      <div class="weekday">T6</div>
+      <div class="weekday">T7</div>
+    </div>
+    <div class="days" id="daysGrid"></div>
+  </div>
+
+  <!-- DETAIL PANEL -->
+  <div class="detail-panel" id="detailPanel"></div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--today-bg)"></div>Hôm nay</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Chủ nhật / Lễ</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--saturday)"></div>Thứ bảy</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>Ngày âm đặc biệt</div>
+  </div>
+
+</div>
+
+<script>
+// ── Lunar calendar conversion (Hồ Ngọc Đức algorithm) ──────────────────────
+function jdFromDate(dd, mm, yy) {
+  let a = Math.floor((14 - mm) / 12);
+  let y = yy + 4800 - a;
+  let m = mm + 12 * a - 3;
+  let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+  if (jd < 2299161) jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+  return jd;
+}
+
+function jdToDate(jd) {
+  let a, b, c, d, e, m;
+  if (jd > 2299160) {
+    a = jd + 32044; b = Math.floor((4 * a + 3) / 146097);
+    c = a - Math.floor(146097 * b / 4);
+  } else { b = 0; c = jd + 32082; }
+  d = Math.floor((4 * c + 3) / 1461);
+  e = c - Math.floor(1461 * d / 4);
+  m = Math.floor((5 * e + 2) / 153);
+  let day = e - Math.floor((153 * m + 2) / 5) + 1;
+  let month = m + 3 - 12 * Math.floor(m / 10);
+  let year = 100 * b + d - 4800 + Math.floor(m / 10);
+  return [day, month, year];
+}
+
+function getNewMoonDay(k, timeZone) {
+  const T = k / 1236.85;
+  const T2 = T * T; const T3 = T2 * T;
+  let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+  Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * Math.PI / 180);
+  let M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+  let Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+  let F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+  M *= Math.PI / 180; Mpr *= Math.PI / 180; F *= Math.PI / 180;
+  let C1 = (0.1734 - 0.000393 * T) * Math.sin(M) + 0.0021 * Math.sin(2 * M);
+  C1 -= 0.4068 * Math.sin(Mpr) + 0.0161 * Math.sin(2 * Mpr) - 0.0004 * Math.sin(3 * Mpr);
+  C1 += 0.0104 * Math.sin(2 * F) - 0.0051 * Math.sin(M + Mpr) - 0.0074 * Math.sin(M - Mpr);
+  C1 += 0.0004 * Math.sin(2 * F + M) - 0.0004 * Math.sin(2 * F - M) - 0.0006 * Math.sin(2 * F + Mpr);
+  C1 += 0.0010 * Math.sin(2 * F - Mpr) + 0.0005 * Math.sin(M + 2 * Mpr);
+  let deltat;
+  if (T < -11) deltat = 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3;
+  else deltat = -0.000278 + 0.000265 * T + 0.000262 * T2;
+  return Math.floor(Jd1 + C1 - deltat + 0.5 + timeZone / 24);
+}
+
+function getSunLongitude(jdn, timeZone) {
+  const T = (jdn - 2451545.5 - timeZone / 24) / 36525;
+  const T2 = T * T;
+  let dr = Math.PI / 180;
+  let M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+  let L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+  let DL = (1.9146 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+  DL += (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.00029 * Math.sin(dr * 3 * M);
+  let L = L0 + DL;
+  L = L - 360 * Math.floor(L / 360);
+  return Math.floor(L / 30);
+}
+
+function getLunarMonth11(yy, timeZone) {
+  const off = jdFromDate(31, 12, yy) - 2415021;
+  const k = Math.floor(off / 29.530588853);
+  let nm = getNewMoonDay(k, timeZone);
+  const sunLong = getSunLongitude(nm, timeZone);
+  if (sunLong >= 9) nm = getNewMoonDay(k - 1, timeZone);
+  return nm;
+}
+
+function getLeapMonthOffset(a11, timeZone) {
+  const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+  let last = 0, i = 1;
+  let arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
+  do {
+    last = arc;
+    i++;
+    arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
+  } while (arc !== last && i < 14);
+  return i - 1;
+}
+
+function solarToLunar(dd, mm, yy) {
+  const timeZone = 7;
+  const dayNumber = jdFromDate(dd, mm, yy);
+  const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
+  let monthStart = getNewMoonDay(k + 1, timeZone);
+  if (monthStart > dayNumber) monthStart = getNewMoonDay(k, timeZone);
+  let a11 = getLunarMonth11(yy, timeZone);
+  let b11 = a11;
+  let lunarYear;
+  if (a11 >= monthStart) { lunarYear = yy; a11 = getLunarMonth11(yy - 1, timeZone); }
+  else { lunarYear = yy + 1; b11 = getLunarMonth11(yy + 1, timeZone); }
+  const lunarDay = dayNumber - monthStart + 1;
+  const diff = Math.floor((monthStart - a11) / 29);
+  let lunarLeap = false;
+  let lunarMonth = diff + 11;
+  if (b11 - a11 > 365) {
+    const leapMonthDiff = getLeapMonthOffset(a11, timeZone);
+    if (diff >= leapMonthDiff) {
+      lunarMonth = diff + 10;
+      if (diff === leapMonthDiff) lunarLeap = true;
+    }
+  }
+  if (lunarMonth > 12) lunarMonth -= 12;
+  if (lunarMonth >= 11 && diff < 4) lunarYear--;
+  return [lunarDay, lunarMonth, lunarYear, lunarLeap];
+}
+
+// ── Vietnamese Holidays ─────────────────────────────────────────────────────
+const SOLAR_HOLIDAYS = {
+  '1-1':   'Tết Dương lịch',
+  '30-4':  'Ngày Giải phóng miền Nam',
+  '1-5':   'Quốc tế Lao động',
+  '2-9':   'Quốc khánh',
+};
+
+const LUNAR_HOLIDAYS = {
+  '1-1':   'Mùng 1 Tết Nguyên Đán',
+  '2-1':   'Mùng 2 Tết',
+  '3-1':   'Mùng 3 Tết',
+  '10-3':  'Giỗ Tổ Hùng Vương',
+  '15-7':  'Lễ Vu Lan',
+  '15-1':  'Tết Nguyên Tiêu',
+  '23-12': 'Ông Táo về trời',
+  '15-8':  'Tết Trung Thu',
+};
+
+function getSolarHoliday(d, m) {
+  return SOLAR_HOLIDAYS[`${d}-${m}`] || null;
+}
+function getLunarHoliday(ld, lm) {
+  return LUNAR_HOLIDAYS[`${ld}-${lm}`] || null;
+}
+
+// ── State ───────────────────────────────────────────────────────────────────
+const now = new Date();
+let currentYear  = now.getFullYear();
+let currentMonth = now.getMonth() + 1;
+let selectedDate = null;
+
+const MONTHS_VI = ['Tháng Một','Tháng Hai','Tháng Ba','Tháng Tư','Tháng Năm','Tháng Sáu','Tháng Bảy','Tháng Tám','Tháng Chín','Tháng Mười','Tháng Mười Một','Tháng Mười Hai'];
+const MONTHS_SHORT = ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'];
+const DAYS_VI = ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+
+// ── Render Year Strip ───────────────────────────────────────────────────────
+function renderYearStrip() {
+  const strip = document.getElementById('yearStrip');
+  strip.innerHTML = MONTHS_SHORT.map((m, i) => {
+    const active = (i + 1) === currentMonth ? 'active' : '';
+    return `<button class="month-chip ${active}" onclick="jumpMonth(${i+1})">${m}</button>`;
+  }).join('');
+}
+
+function jumpMonth(m) {
+  currentMonth = m;
+  renderCalendar();
+}
+
+// ── Render Calendar ─────────────────────────────────────────────────────────
+function renderCalendar() {
+  // Header
+  document.getElementById('monthName').textContent = MONTHS_VI[currentMonth - 1];
+  document.getElementById('monthYear').textContent = `Năm ${currentYear}`;
+
+  // Lunar month label for the 1st of this solar month
+  const [ld, lm, ly, ll] = solarToLunar(1, currentMonth, currentYear);
+  document.getElementById('lunarMonthLabel').textContent =
+    `☽ Tháng ${lm} Âm lịch ${ll ? '(nhuận) ' : ''}năm ${ly}`;
+
+  // Year strip
+  renderYearStrip();
+
+  // Days
+  const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay();
+  const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+  const prevMonthDays = new Date(currentYear, currentMonth - 1, 0).getDate();
+
+  const grid = document.getElementById('daysGrid');
+  grid.innerHTML = '';
+
+  const todayStr = `${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`;
+
+  let cells = [];
+
+  // Prev month fill
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const d = prevMonthDays - i;
+    const pm = currentMonth === 1 ? 12 : currentMonth - 1;
+    const py = currentMonth === 1 ? currentYear - 1 : currentYear;
+    cells.push({ day: d, month: pm, year: py, cur: false });
+  }
+
+  // Current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ day: d, month: currentMonth, year: currentYear, cur: true });
+  }
+
+  // Next month fill
+  const total = cells.length;
+  const rows = Math.ceil(total / 7);
+  const needed = rows * 7 - total;
+  for (let d = 1; d <= needed; d++) {
+    const nm = currentMonth === 12 ? 1 : currentMonth + 1;
+    const ny = currentMonth === 12 ? currentYear + 1 : currentYear;
+    cells.push({ day: d, month: nm, year: ny, cur: false });
+  }
+
+  cells.forEach(c => {
+    const cell = document.createElement('div');
+    cell.className = 'day-cell';
+
+    const dow = new Date(c.year, c.month - 1, c.day).getDay();
+    if (dow === 0) cell.classList.add('sunday');
+    if (dow === 6) cell.classList.add('saturday');
+    if (!c.cur) cell.classList.add('other-month');
+
+    const cellStr = `${c.day}-${c.month}-${c.year}`;
+    if (cellStr === todayStr) cell.classList.add('is-today');
+
+    const [ld, lm] = solarToLunar(c.day, c.month, c.year);
+    if (ld === 1) cell.classList.add('lunar-first');
+
+    // Holiday dot
+    const sh = getSolarHoliday(c.day, c.month);
+    const lh = getLunarHoliday(ld, lm);
+    const hasHoliday = !!(sh || lh);
+
+    const lunarText = ld === 1 ? `${ld}/${lm}` : `${ld}`;
+
+    cell.innerHTML = `
+      <span class="day-solar">${c.day}</span>
+      <span class="day-lunar">${lunarText}</span>
+      ${hasHoliday ? '<div class="holiday-dot"></div>' : ''}
+    `;
+
+    cell.addEventListener('click', () => selectDate(c.day, c.month, c.year, dow));
+    grid.appendChild(cell);
+  });
+
+  // Re-highlight selected
+  if (selectedDate) {
+    const sd = selectedDate;
+    if (sd.month === currentMonth && sd.year === currentYear) {
+      showDetail(sd.day, sd.month, sd.year, sd.dow);
+    } else {
+      hideDetail();
+    }
+  }
+}
+
+function selectDate(d, m, y, dow) {
+  selectedDate = { day: d, month: m, year: y, dow };
+  showDetail(d, m, y, dow);
+}
+
+function showDetail(d, m, y, dow) {
+  const panel = document.getElementById('detailPanel');
+  const [ld, lm, ly, ll] = solarToLunar(d, m, y);
+  const sh = getSolarHoliday(d, m);
+  const lh = getLunarHoliday(ld, lm);
+
+  const lunarLeapStr = ll ? ' (nhuận)' : '';
+  const lunarFull = `Ngày ${ld} tháng ${lm}${lunarLeapStr} năm Âm lịch ${ly}`;
+
+  const canStr = `${DAYS_VI[dow]}, ngày ${d} tháng ${m} năm ${y}`;
+
+  let holidayHTML = '';
+  if (sh) holidayHTML += `<div class="detail-holiday">🇻🇳 ${sh}</div>`;
+  if (lh) holidayHTML += `<div class="detail-holiday" style="background:var(--gold-light);border-color:rgba(184,134,11,.2);color:var(--gold)">☽ ${lh}</div>`;
+
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-solar">${d}</div>
+      <div class="detail-meta">
+        <div class="detail-dow">${DAYS_VI[dow]}</div>
+        <div class="detail-month-year">Tháng ${m} · ${y}</div>
+      </div>
+    </div>
+    <div class="detail-lunar-box">
+      <div class="detail-lunar-label">Âm lịch</div>
+      <div class="detail-lunar-date">${lunarFull}</div>
+    </div>
+    ${holidayHTML}
+  `;
+
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hideDetail() {
+  document.getElementById('detailPanel').classList.remove('visible');
+  selectedDate = null;
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+  if (currentMonth < 1)  { currentMonth = 12; currentYear--; }
+  hideDetail();
+  renderCalendar();
+}
+
+function goToday() {
+  currentMonth = now.getMonth() + 1;
+  currentYear  = now.getFullYear();
+  hideDetail();
+  renderCalendar();
+}
+
+renderCalendar();
+</script>
+</body>
+</html>
